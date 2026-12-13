@@ -1,11 +1,14 @@
-# asuna-runner 10
+# asuna-runner 11
 name: asuna-kernel
-run-name: ${{ inputs.build_id }}
+run-name: ${{ inputs.title || inputs.build_id }}
 "on":
   workflow_dispatch:
     inputs:
       build_id:
         required: true
+        type: string
+      title:
+        required: false
         type: string
       claim:
         required: true
@@ -39,7 +42,11 @@ jobs:
                 const res = await fetch(api + '/api/v1/github/claim', {
                   method: 'POST',
                   headers: { 'Authorization': 'Bearer ' + claim, 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ build_id: String(inputs.build_id || '') }),
+                  body: JSON.stringify({
+                    build_id: String(inputs.build_id || ''),
+                    run_id: String(process.env.GITHUB_RUN_ID || ''),
+                    run_attempt: String(process.env.GITHUB_RUN_ATTEMPT || ''),
+                  }),
                 })
                 const body = await res.json().catch(() => ({}))
                 if (res.ok && /^[0-9a-f]{64}$/.test(String(body.token || ''))) token = body.token
